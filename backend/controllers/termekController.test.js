@@ -1,18 +1,50 @@
-import TermekModel from "../models/termekModel";
-import TermekController from "./termekController";
-import { expect, jest, test } from "@jest/globals";
-jest.mock("../models/termekModel", () => {});
+import { beforeEach, expect, jest, test } from "@jest/globals";
 
-const mockedModel = jest.fn < TermekModel > (() => ({}));
+const termekModelMock = {
+    getAll: jest.fn(),
+    getById: jest.fn(),
+    create: jest.fn(),
+};
 
-test("Sample test case", async () => {
-    expect(true).toBe(true);
-    const resultMock = {};
-    // mockedModel.getAll = jest
-    //   .fn()
-    //   .mockResolvedValue([{ id: 1, nev: "Termék 1", ar: 1000, keszlet: 10 }]);
+jest.unstable_mockModule("../models/termekModel.js", () => ({
+    default: termekModelMock,
+}));
 
-    mockedModel();
+const { default: TermekController } = await import("./termekController.js");
 
-    await TermekController.getAll({ params: {} }, resultMock);
+const createResponse = () => {
+    const res = {
+        status: jest.fn(),
+        json: jest.fn(),
+    };
+    res.status.mockReturnValue(res);
+    res.json.mockReturnValue(res);
+    return res;
+};
+
+beforeEach(() => {
+    jest.clearAllMocks();
+});
+
+test("getAll returns all products", async () => {
+    const products = [{ id: 1, nev: "Keyboard" }];
+    termekModelMock.getAll.mockResolvedValue(products);
+    const res = createResponse();
+
+    await TermekController.getAll({ params: {} }, res);
+
+    expect(termekModelMock.getAll).toHaveBeenCalledTimes(1);
+    expect(res.json).toHaveBeenCalledWith(products);
+    expect(res.status).not.toHaveBeenCalled();
+});
+
+test("getAll termekModel error", async () => {
+    termekModelMock.getAll.mockRejectedValue(new Error("Database error"));
+    const res = createResponse();
+
+    await TermekController.getAll({ params: {} }, res);
+
+    expect(termekModelMock.getAll).toHaveBeenCalledTimes(1);
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith({ error: "Hiba történt a termékek lekérése során." });
 });
