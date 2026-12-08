@@ -48,3 +48,15 @@ test("getAll termekModel error", async () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({ error: "Hiba történt a termékek lekérése során." });
 });
+
+test("getByID returns product by ID", async () => {
+    const product = { id: 1, nev: "Keyboard" };
+    termekModelMock.getById.mockResolvedValue(product);
+    const res = createResponse();
+
+    await TermekController.getById({ params: { id: 1 } }, res);
+
+    expect(termekModelMock.getById).toHaveBeenCalledWith(product.id);
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(product);
+});
